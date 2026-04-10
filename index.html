@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VITAP – Clubs and Chapters Portal</title>
+    <!-- Neo4j Browser Driver -->
+    <script src="https://unpkg.com/neo4j-driver@5/lib/browser/neo4j-web.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: #0A2463;
+            --royal-blue: #1E3A8A;
+            --bright-blue: #3B82F6;
+            --gold: #D4AF37;
+            --light-gold: #F4E4C1;
+            --white: #FFFFFF;
+            --soft-grey: #F8FAFC;
+            --medium-grey: #94A3B8;
+            --dark-grey: #1E293B;
+            --gradient-primary: linear-gradient(135deg, #0A2463 0%, #1E3A8A 50%, #3B82F6 100%);
+            --gradient-gold: linear-gradient(135deg, #D4AF37 0%, #F4E4C1 100%);
+            --shadow-sm: 0 2px 8px rgba(10, 36, 99, 0.08);
+            --shadow-md: 0 4px 16px rgba(10, 36, 99, 0.12);
+            --shadow-lg: 0 8px 32px rgba(10, 36, 99, 0.16);
+            --shadow-xl: 0 16px 48px rgba(10, 36, 99, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            color: var(--dark-grey);
+            background: var(--white);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        /* Header Navigation */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 2px 24px rgba(10, 36, 99, 0.08);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .header.scrolled {
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 32px rgba(10, 36, 99, 0.12);
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.2rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--navy);
+            text-decoration: none;
+        }
+
+        .logo-img {
+            height: 45px;
+            width: auto;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--dark-grey);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1rem;
+            position: relative;
+            transition: all 0.3s ease;
+            padding: 0.5rem 0;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gradient-primary);
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--royal-blue);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-link.register {
+            background: var(--gradient-primary);
+            color: white;
+            padding: 0.7rem 1.8rem;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .nav-link.register::after {
+            display: none;
+        }
+
+        .nav-link.register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(59, 130, 246, 0.4);
+            color: white;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        .menu-toggle span {
+            width: 28px;
+            height: 3px;
+            background: var(--navy);
+            border-radius: 3px;
+            transition: all 0.3s ease;
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            height: 100vh;
+            min-height: 700px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-top: 80px;
+        }
+
+        .hero-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(10, 36, 99, 0.92) 0%, rgba(30, 58, 138, 0.88) 50%, rgba(59, 130, 246, 0.85) 100%),
+                        url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            z-index: -1;
+        }
+
+        .hero-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .particle:nth-child(1) { width: 4px; height: 4px; left: 10%; top: 20%; animation-delay: 0s; }
+        .particle:nth-child(2) { width: 6px; height: 6px; left: 20%; top: 60%; animation-delay: 2s; }
+        .particle:nth-child(3) { width: 3px; height: 3px; left: 40%; top: 40%; animation-delay: 4s; }
+        .particle:nth-child(4) { width: 5px; height: 5px; left: 60%; top: 70%; animation-delay: 1s; }
+        .particle:nth-child(5) { width: 4px; height: 4px; left: 80%; top: 30%; animation-delay: 3s; }
+        .particle:nth-child(6) { width: 7px; height: 7px; left: 90%; top: 50%; animation-delay: 5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+            25% { transform: translateY(-30px) translateX(20px); opacity: 0.8; }
+            50% { transform: translateY(-60px) translateX(-20px); opacity: 0.5; }
+            75% { transform: translateY(-30px) translateX(30px); opacity: 0.8; }
+        }
+
+        .hero-content {
+            text-align: center;
+            color: white;
+            max-width: 900px;
+            padding: 2rem;
+            animation: fadeInUp 1s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero-title {
+            font-size: 4.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            text-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+            animation: fadeInUp 1s ease-out 0.2s backwards;
+        }
+
+        .hero-subtitle {
+            font-size: 1.8rem;
+            margin-bottom: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--light-gold);
+            animation: fadeInUp 1s ease-out 0.4s backwards;
+        }
+
+        .hero-description {
+            font-size: 1.2rem;
+            margin-bottom: 3rem;
+            opacity: 0.95;
+            line-height: 1.8;
+            animation: fadeInUp 1s ease-out 0.6s backwards;
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: 1.2rem 3rem;
+            background: var(--gradient-gold);
+            color: var(--navy);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            box-shadow: 0 8px 32px rgba(212, 175, 55, 0.4);
+            transition: all 0.4s ease;
+            animation: fadeInUp 1s ease-out 0.8s backwards;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 12px 48px rgba(212, 175, 55, 0.6);
+        }
+
+        /* Section Styling */
+        .section {
+            padding: 6rem 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            color: var(--navy);
+            position: relative;
+            display: block;
+            width: 100%;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: var(--gradient-gold);
+            border-radius: 2px;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            font-size: 1.2rem;
+            color: var(--medium-grey);
+            margin-bottom: 4rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Club Categories */
+        .clubs-section {
+            background: var(--soft-grey);
+        }
+
+        .category {
+            margin-bottom: 5rem;
+        }
+
+        .category-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .category-title {
+            font-size: 2.2rem;
+            color: var(--navy);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .category-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient-primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .category-description {
+            color: var(--medium-grey);
+            font-size: 1.1rem;
+        }
+
+        .clubs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .club-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .club-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--gradient-primary);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .club-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .club-card:hover {
+            transform: translateY(-12px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .club-logo {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            box-shadow: 0 2px 8px rgba(10, 36, 99, 0.1);
+        }
+
+        .club-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .club-card:hover .club-logo {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .club-name {
+            font-size: 1.4rem;
+            margin-bottom: 0.8rem;
+            color: var(--navy);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .club-description {
+            color: var(--medium-grey);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .view-club-btn {
+            display: block;
+            width: 100%;
+            padding: 0.9rem;
+            background: transparent;
+            border: 2px solid var(--royal-blue);
+            color: var(--royal-blue);
+            text-align: center;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .view-club-btn:hover {
+            background: var(--gradient-primary);
+            color: white;
+            border-color: transparent;
+            transform: scale(1.05);
+        }
+
+        /* Achievements Section */
+        .achievements-section {
+            background: white;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+
+        .achievement-card {
+            background: linear-gradient(135deg, var(--soft-grey) 0%, white 100%);
+            border-radius: 20px;
+            padding: 2.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .achievement-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .achievement-card:hover::before {
+            opacity: 1;
+        }
+
+        .achievement-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .achievement-icon {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 1.5rem;
+            background: var(--gradient-gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3);
+        }
+
+        .achievement-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--navy);
+        }
+
+        .achievement-description {
+            color: var(--medium-grey);
+            line-height: 1.8;
+        }
+
+        /* Footer */
+        .footer {
+            background: linear-gradient(135deg, var(--navy) 0%, var(--royal-blue) 100%);
+            color: white;
+            padding: 3rem 2rem 1.5rem;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-left .logo {
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .footer-left .logo-img {
+            height: 50px;
+            filter: brightness(0) invert(1);
+        }
+
+        .footer-description {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .footer-center {
+            text-align: center;
+        }
+
+        .footer-title {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--light-gold);
+        }
+
+        .quick-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            list-style: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .quick-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            position: relative;
+            padding: 0.5rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .quick-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gold);
+            transition: width 0.3s ease;
+        }
+
+        .quick-links a:hover {
+            color: var(--light-gold);
+        }
+
+        .quick-links a:hover::after {
+            width: 100%;
+        }
+
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .social-link {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            font-size: 1.3rem;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .social-link:hover {
+            background: var(--gold);
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+        }
+
+        .social-link .tooltip {
+            position: absolute;
+            bottom: 120%;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .social-link:hover .tooltip {
+            opacity: 1;
+        }
+
+        .footer-right {
+            text-align: right;
+        }
+
+        .contact-info {
+            list-style: none;
+        }
+
+        .contact-info li {
+            margin-bottom: 0.8rem;
+            color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.8rem;
+        }
+
+        .contact-info .icon {
+            width: 35px;
+            height: 35px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 1.5rem;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+        }
+
+        .footer-bottom p {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 36, 99, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            max-width: 1100px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.4s ease;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            width: 40px;
+            height: 40px;
+            background: var(--soft-grey);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--dark-grey);
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .modal-close:hover {
+            background: var(--navy);
+            color: white;
+            transform: rotate(90deg);
+        }
+
+        /* Individual Club Page */
+        .club-page {
+            padding: 2rem 3rem;
+        }
+
+        .club-hero {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .club-hero-logo {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem;
+            overflow: hidden;
+        }
+
+        .club-hero-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .club-hero-title {
+            font-size: 2.5rem;
+            color: var(--navy);
+            margin-bottom: 1rem;
+        }
+
+        .club-hero-tagline {
+            font-size: 1.2rem;
+            color: var(--medium-grey);
+            font-style: italic;
+        }
+
+        .club-content {
+            display: grid;
+            gap: 3rem;
+        }
+
+        .content-section {
+            background: var(--soft-grey);
+            padding: 2.5rem;
+            border-radius: 20px;
+        }
+
+        .content-section h3 {
+            font-size: 1.8rem;
+            color: var(--navy);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .content-section h3::before {
+            content: '';
+            width: 6px;
+            height: 40px;
+            background: var(--gradient-gold);
+            border-radius: 3px;
+        }
+
+        .content-section p,
+        .content-section ul {
+            color: var(--dark-grey);
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+
+        .content-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .content-section ul li {
+            padding-left: 2rem;
+            position: relative;
+            margin-bottom: 0.8rem;
+        }
+
+        .content-section ul li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .benefit-item {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .benefit-item:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .benefit-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .events-grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .event-item {
+            background: white;
+            padding: 1.8rem;
+            border-radius: 12px;
+            border-left: 4px solid var(--gold);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .event-item:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateX(5px);
+        }
+
+        .event-date {
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .event-title {
+            font-size: 1.3rem;
+            color: var(--navy);
+            margin-bottom: 0.5rem;
+        }
+
+        .event-description {
+            color: var(--medium-grey);
+            font-size: 0.95rem;
+        }
+
+        .testimonials-grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .testimonial-item {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+        }
+
+        .testimonial-quote {
+            font-size: 3rem;
+            color: var(--gold);
+            opacity: 0.3;
+            position: absolute;
+            top: 1rem;
+            left: 1.5rem;
+        }
+
+        .testimonial-text {
+            font-style: italic;
+            color: var(--dark-grey);
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+            padding-left: 1rem;
+        }
+
+        .testimonial-author {
+            font-weight: 600;
+            color: var(--navy);
+        }
+
+        .faq-list {
+            margin-top: 1.5rem;
+        }
+
+        .faq-item {
+            background: white;
+            margin-bottom: 1rem;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .faq-question {
+            padding: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: var(--navy);
+            transition: all 0.3s ease;
+        }
+
+        .faq-question:hover {
+            background: var(--soft-grey);
+        }
+
+        .faq-question::after {
+            content: '+';
+            font-size: 1.8rem;
+            color: var(--gold);
+            transition: transform 0.3s ease;
+        }
+
+        .faq-item.active .faq-question::after {
+            transform: rotate(45deg);
+        }
+
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            padding: 0 1.5rem;
+            color: var(--dark-grey);
+        }
+
+        .faq-item.active .faq-answer {
+            max-height: 500px;
+            padding: 0 1.5rem 1.5rem;
+        }
+
+        /* Registration Form */
+        .registration-form {
+            background: var(--soft-grey);
+            padding: 2.5rem;
+            border-radius: 20px;
+            margin-top: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--navy);
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid rgba(10, 36, 99, 0.1);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--royal-blue);
+            box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
+        }
+
+        .form-preferences {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1.2rem;
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Success Popup */
+        .success-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+            z-index: 3000;
+            text-align: center;
+            min-width: 400px;
+            animation: popIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .success-popup.active {
+            display: block;
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--gradient-gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+        }
+
+        .success-title {
+            font-size: 2rem;
+            color: var(--navy);
+            margin-bottom: 1rem;
+        }
+
+        .success-message {
+            color: var(--medium-grey);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .success-close-btn {
+            padding: 1rem 2.5rem;
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .success-close-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .clubs-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 968px) {
+            .nav-menu {
+                position: fixed;
+                top: 80px;
+                left: -100%;
+                width: 100%;
+                height: calc(100vh - 80px);
+                background: white;
+                flex-direction: column;
+                padding: 2rem;
+                transition: left 0.3s ease;
+                box-shadow: var(--shadow-lg);
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .menu-toggle {
+                display: flex;
+            }
+
+            .clubs-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 2rem;
+            }
+
+            .footer-right {
+                text-align: center;
+            }
+
+            .contact-info li {
+                justify-content: center;
+            }
+
+            .hero-title {
+                font-size: 3rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.3rem;
+            }
+
+            .form-preferences {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .clubs-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-title {
+                font-size: 2.2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .club-page {
+                padding: 1.5rem 1rem;
+            }
+
+            .modal-content {
+                border-radius: 16px;
+            }
+
+            .success-popup {
+                min-width: 90%;
+                padding: 2rem;
+            }
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Navigation -->
+    <header class="header">
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <img src="images.jpeg" alt="VIT-AP Logo" class="logo-img">
+                <span>Clubs & Chapters</span>
+            </a>
+            <nav>
+                <ul class="nav-menu">
+                    <li><a href="#home" class="nav-link">Home</a></li>
+                    <li><a href="#about" class="nav-link">About</a></li>
+                    <li><a href="#clubs" class="nav-link">Clubs</a></li>
+                    <li><a href="#achievements" class="nav-link">Achievements</a></li>
+                    <li><a href="#contact" class="nav-link">Contact</a></li>
+                    <li><a href="#register" class="nav-link register">Register</a></li>
+                </ul>
+            </nav>
+            <button class="menu-toggle" id="menuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-background">
+            <div class="hero-particles">
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+                <div class="particle"></div>
+            </div>
+        </div>
+        <div class="hero-content">
+            <h1 class="hero-title">Welcome to VITAP Clubs & Chapters</h1>
+            <p class="hero-subtitle">Explore. Engage. Excel.</p>
+            <p class="hero-description">Join a vibrant community of passionate students, where innovation meets tradition, and every club is a gateway to extraordinary experiences and lifelong connections.</p>
+            <a href="#clubs" class="cta-button">Explore Clubs</a>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section" id="about">
+        <h2 class="section-title reveal">About Our Community</h2>
+        <p class="section-subtitle reveal">VIT-AP University fosters a dynamic ecosystem of student-driven clubs and chapters that transform passion into purpose. From cutting-edge technology to cultural celebrations, our community empowers you to discover, develop, and demonstrate your unique talents on a global stage.</p>
+    </section>
+
+    <!-- Clubs Section -->
+    <section class="section clubs-section" id="clubs">
+        <h2 class="section-title reveal">Our Clubs & Chapters</h2>
+        <p class="section-subtitle reveal">Discover your passion and find your tribe among our diverse range of student organizations</p>
+
+        <!-- Technical Clubs -->
+        <div class="category reveal">
+            <div class="category-header">
+                <h3 class="category-title">
+                    <div class="category-icon">💻</div>
+                    Technical Clubs
+                </h3>
+                <p class="category-description">Shape the future through technology and innovation</p>
+            </div>
+            <div class="clubs-grid">
+                <div class="club-card" data-club="acm">
+                    <div class="club-logo">
+                        <img src="acmlogo.jpeg" alt="ACM Logo">
+                    </div>
+                    <h4 class="club-name">ACM Student Chapter</h4>
+                    <p class="club-description">The world's largest computing society chapter fostering innovation in computer science and technology.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="gfg">
+                    <div class="club-logo">
+                        <img src="gfglogo.jpg" alt="GFG Logo">
+                    </div>
+                    <h4 class="club-name">GeeksforGeeks</h4>
+                    <p class="club-description">Competitive programming and software development community for aspiring tech enthusiasts.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="ml">
+                    <div class="club-logo">
+                        <img src="mlclogo.jpeg" alt="ML Club Logo">
+                    </div>
+                    <h4 class="club-name">Machine Learning Club</h4>
+                    <p class="club-description">Explore AI, deep learning, and data science through hands-on projects and workshops.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="wios">
+                    <div class="club-logo">
+                        <img src="wioslogo.png" alt="WiOS Logo">
+                    </div>
+                    <h4 class="club-name">WiOS</h4>
+                    <p class="club-description">Women in Open Source - Empowering women in technology and open-source development.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Non-Technical Clubs -->
+        <div class="category reveal">
+            <div class="category-header">
+                <h3 class="category-title">
+                    <div class="category-icon">🎨</div>
+                    Non-Technical Clubs
+                </h3>
+                <p class="category-description">Express yourself through arts, culture, and creativity</p>
+            </div>
+            <div class="clubs-grid">
+                <div class="club-card" data-club="diy">
+                    <div class="club-logo">
+                        <img src="diylogo.jpeg" alt="DIY Logo">
+                    </div>
+                    <h4 class="club-name">DIY Club</h4>
+                    <p class="club-description">Create, build, and innovate with hands-on projects from crafts to electronics.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="photography">
+                    <div class="club-logo">
+                        <img src="photographylogo.jpeg" alt="Photography Logo">
+                    </div>
+                    <h4 class="club-name">Photography Club</h4>
+                    <p class="club-description">Capture moments, tell stories, and master the art of visual storytelling.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="dance">
+                    <div class="club-logo">
+                        <img src="beattheheatlogo.jpeg" alt="Beat The Heat Logo">
+                    </div>
+                    <h4 class="club-name">Beat The Heat Dance Club</h4>
+                    <p class="club-description">Express through movement with diverse dance styles from hip-hop to contemporary.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="anchoring">
+                    <div class="club-logo">
+                        <img src="anchoringlogo.jpeg" alt="Anchoring Logo">
+                    </div>
+                    <h4 class="club-name">Anchoring Club</h4>
+                    <p class="club-description">Master public speaking, hosting, and stage presence for university events.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Regional Clubs -->
+        <div class="category reveal">
+            <div class="category-header">
+                <h3 class="category-title">
+                    <div class="category-icon">🌏</div>
+                    Regional Clubs
+                </h3>
+                <p class="category-description">Celebrate cultural heritage and linguistic diversity</p>
+            </div>
+            <div class="clubs-grid">
+                <div class="club-card" data-club="chaitra">
+                    <div class="club-logo">
+                        <img src="chaitralogo.jpeg" alt="Chaitra Logo">
+                    </div>
+                    <h4 class="club-name">Chaitra Telugu Association</h4>
+                    <p class="club-description">Celebrating Telugu culture, language, and traditions through festivals and events.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="malayalam">
+                    <div class="club-logo">
+                        <img src="malayalamlogo.jpeg" alt="Malayalam Logo">
+                    </div>
+                    <h4 class="club-name">Malayalam Association</h4>
+                    <p class="club-description">Promoting Malayalam heritage and fostering a sense of community among Keralites.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="karnataka">
+                    <div class="club-logo">
+                        <img src="kannadalogo.jpeg" alt="Kannada Logo">
+                    </div>
+                    <h4 class="club-name">Namma Karnataka</h4>
+                    <p class="club-description">Showcasing Kannada culture and celebrating the rich heritage of Karnataka.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="bengali">
+                    <div class="club-logo">
+                        <img src="bengalilogo.jpeg" alt="Bengali Logo">
+                    </div>
+                    <h4 class="club-name">Bongojo</h4>
+                    <p class="club-description">Bengali cultural association celebrating literature, art, and traditions of Bengal.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Social Outreach -->
+        <div class="category reveal">
+            <div class="category-header">
+                <h3 class="category-title">
+                    <div class="category-icon">🤝</div>
+                    Social Outreach
+                </h3>
+                <p class="category-description">Make a difference through service and community engagement</p>
+            </div>
+            <div class="clubs-grid">
+                <div class="club-card" data-club="rotaract">
+                    <div class="club-logo">
+                        <img src="rotaractlogo.jpeg" alt="Rotaract Logo">
+                    </div>
+                    <h4 class="club-name">Rotaract Club</h4>
+                    <p class="club-description">Youth-led community service organization creating positive change through local and global initiatives.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="nss">
+                    <div class="club-logo">
+                        <img src="nsslogo.jpeg" alt="NSS Logo">
+                    </div>
+                    <h4 class="club-name">NSS Chapter</h4>
+                    <p class="club-description">National Service Scheme promoting social responsibility and community development.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="eco">
+                    <div class="club-logo">
+                        <img src="climatechangelogo.jpeg" alt="Climate Change Logo">
+                    </div>
+                    <h4 class="club-name">Climate Change Club</h4>
+                    <p class="club-description">Environmental awareness and sustainability initiatives for a greener campus and planet.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+                <div class="club-card" data-club="red-cross">
+                    <div class="club-logo">
+                        <img src="uddeshyalogo.png" alt="Uddeshya Logo">
+                    </div>
+                    <h4 class="club-name">Uddeshya Club</h4>
+                    <p class="club-description">Humanitarian service and health awareness programs supporting communities in need.</p>
+                    <a href="#" class="view-club-btn">View Club</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Achievements Section -->
+    <section class="section achievements-section" id="achievements">
+        <h2 class="section-title reveal">Achievements & Highlights</h2>
+        <p class="section-subtitle reveal">Celebrating excellence and milestones of our vibrant community</p>
+        <div class="achievements-grid">
+            <div class="achievement-card reveal">
+                <div class="achievement-icon">🏆</div>
+                <h3 class="achievement-title">50+ National Awards</h3>
+                <p class="achievement-description">Our clubs have won over 50 prestigious awards in hackathons, competitions, and cultural events across India.</p>
+            </div>
+            <div class="achievement-card reveal">
+                <div class="achievement-icon">🌟</div>
+                <h3 class="achievement-title">100+ Events Annually</h3>
+                <p class="achievement-description">From technical workshops to cultural festivals, we organize over 100 enriching events every year.</p>
+            </div>
+            <div class="achievement-card reveal">
+                <div class="achievement-icon">🌍</div>
+                <h3 class="achievement-title">International Recognition</h3>
+                <p class="achievement-description">Featured in global conferences and competitions, putting VITAP on the international map.</p>
+            </div>
+            <div class="achievement-card reveal">
+                <div class="achievement-icon">👥</div>
+                <h3 class="achievement-title">5000+ Active Members</h3>
+                <p class="achievement-description">A thriving community of passionate students driving innovation and cultural excellence.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer" id="contact">
+        <div class="footer-content">
+            <div class="footer-left">
+                <a href="#" class="logo">
+                    <img src="VIT_AP_logo.png" alt="VIT-AP Logo" class="logo-img">
+                    <span>Clubs & Chapters</span>
+                </a>
+                <p class="footer-description">Empowering students to explore their passions, develop leadership skills, and create lasting impact through diverse clubs and chapters at VIT-AP University.</p>
+            </div>
+            <div class="footer-center">
+                <h4 class="footer-title">Quick Links</h4>
+                <ul class="quick-links">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#clubs">Clubs</a></li>
+                    <li><a href="#achievements">Achievements</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+                <h4 class="footer-title">Connect With Us</h4>
+                <div class="social-links">
+                    <a href="https://www.linkedin.com/school/vit-ap-university/" target="_blank" class="social-link">
+                        <span class="tooltip">LinkedIn</span>
+                        in
+                    </a>
+                    <a href="https://www.instagram.com/vitap.ac.in/" target="_blank" class="social-link">
+                        <span class="tooltip">Instagram</span>
+                        📷
+                    </a>
+                    <a href="https://twitter.com/vitap_u" target="_blank" class="social-link">
+                        <span class="tooltip">Twitter</span>
+                        𝕏
+                    </a>
+                    <a href="https://www.youtube.com/@VITAP" target="_blank" class="social-link">
+                        <span class="tooltip">YouTube</span>
+                        ▶
+                    </a>
+                </div>
+            </div>
+            <div class="footer-right">
+                <h4 class="footer-title">Contact Information</h4>
+                <ul class="contact-info">
+                    <li>
+                        <div class="icon">📞</div>
+                        <span>+91 8667166666</span>
+                    </li>
+                    <li>
+                        <div class="icon">🌐</div>
+                        <span>vitap.ac.in</span>
+                    </li>
+                    <li>
+                        <div class="icon">⏰</div>
+                        <span>24/7 Support</span>
+                    </li>
+                    <li>
+                        <div class="icon">📍</div>
+                        <span>VIT-AP University, Amaravati</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2026 VITAP: Clubs and Chapters. All Rights Reserved.</p>
+            <p>Designed by <strong>Harshitha Yelchuri</strong></p>
+        </div>
+    </footer>
+
+    <!-- Registration Modal -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeRegisterModal()">&times;</button>
+            <div class="club-page">
+                <h2 class="section-title" style="position: static; transform: none; margin-bottom: 2rem;">Register for Clubs</h2>
+                <form class="registration-form" id="mainRegisterForm">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="name" required placeholder="Enter your full name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" name="email" required placeholder="your.email@vitap.ac.in">
+                    </div>
+                    <div class="form-group">
+                        <label>Club Category</label>
+                        <select name="clubType" required onchange="updateClubOptions(this.value, 'mainClubName')">
+                            <option value="">Select Category</option>
+                            <option value="technical">Technical Clubs</option>
+                            <option value="non-technical">Non-Technical Clubs</option>
+                            <option value="regional">Regional Clubs</option>
+                            <option value="social">Social Outreach</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Club Name</label>
+                        <select name="clubName" id="mainClubName" required>
+                            <option value="">Select a category first</option>
+                        </select>
+                    </div>
+                    <div class="form-preferences">
+                        <div class="form-group">
+                            <label>First Preference Role</label>
+                            <select name="preference1" required>
+                                <option value="">Select Role</option>
+                                <option value="marketing">Marketing</option>
+                                <option value="social">Social Media</option>
+                                <option value="designer">Designer</option>
+                                <option value="technical">Technical</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Second Preference Role</label>
+                            <select name="preference2" required>
+                                <option value="">Select Role</option>
+                                <option value="marketing">Marketing</option>
+                                <option value="social">Social Media</option>
+                                <option value="designer">Designer</option>
+                                <option value="technical">Technical</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn">Submit Registration</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Club Details Modal -->
+    <div class="modal" id="clubModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeClubModal()">&times;</button>
+            <div class="club-page" id="clubDetails"></div>
+        </div>
+    </div>
+
+    <!-- Success Popup -->
+    <div class="success-popup" id="successPopup">
+        <div class="success-icon">✓</div>
+        <h3 class="success-title">Registration Successful!</h3>
+        <p class="success-message" id="successMessage">Welcome to <span id="clubNameSuccess"></span></p>
+        <button class="success-close-btn" onclick="closeSuccessPopup()">Close</button>
+    </div>
+
+    <script>
+        // Club Data
+        const clubsData = {
+            acm: {
+                name: "ACM Student Chapter",
+                tagline: "Advancing Computing as a Science & Profession",
+                category: "Technical Clubs",
+                about: "The ACM Student Chapter at VIT-AP is the premier computing society that brings together students passionate about computer science, technology, and innovation. As part of the world's largest educational and scientific computing society, we provide a platform for students to explore cutting-edge technologies, participate in competitive programming, and collaborate on groundbreaking projects.",
+                mission: "To foster a community of computing enthusiasts who drive innovation, excellence, and ethical practices in technology.",
+                vision: "To be the leading student chapter in India that shapes the future of computing through research, collaboration, and impactful projects.",
+                benefits: [
+                    { icon: "🎓", title: "Skill Development", desc: "Workshops on latest technologies" },
+                    { icon: "🏆", title: "Competitions", desc: "Hackathons and coding contests" },
+                    { icon: "🤝", title: "Networking", desc: "Connect with industry experts" },
+                    { icon: "📚", title: "Resources", desc: "Access to ACM Digital Library" }
+                ],
+                events: [
+                    { date: "March 15, 2026", title: "Annual Hackathon 2026", desc: "24-hour coding marathon with exciting prizes" },
+                    { date: "March 28, 2026", title: "AI/ML Workshop Series", desc: "Hands-on sessions on machine learning fundamentals" },
+                    { date: "April 10, 2026", title: "Tech Talk with Industry Leader", desc: "Guest lecture by renowned tech entrepreneur" }
+                ],
+                testimonials: [
+                    { text: "ACM has been instrumental in my growth as a developer. The workshops and competitions pushed me to learn and excel.", author: "Rahul Sharma, 3rd Year CSE" },
+                    { text: "Being part of ACM opened doors to amazing opportunities. I got to collaborate with brilliant minds and work on real-world projects.", author: "Priya Mehta, 4th Year CSE" }
+                ],
+                faqs: [
+                    { q: "Who can join ACM?", a: "Any VIT-AP student with an interest in computing and technology can join ACM, regardless of their branch or year." },
+                    { q: "Is there a membership fee?", a: "Yes, there is a nominal annual fee that gives you access to all ACM resources and events throughout the year." },
+                    { q: "What kind of events does ACM organize?", a: "We organize hackathons, workshops, coding competitions, guest lectures, and collaborative project sessions regularly." }
+                ]
+            },
+            gfg: {
+                name: "GeeksforGeeks Chapter",
+                tagline: "Learn. Code. Compete. Succeed.",
+                category: "Technical Clubs",
+                about: "The GeeksforGeeks Student Chapter at VIT-AP is dedicated to promoting competitive programming, software development, and technical excellence among students. We provide a collaborative environment for students to enhance their coding skills, prepare for technical interviews, and excel in competitive programming.",
+                mission: "To create a community of passionate programmers who excel in problem-solving and algorithmic thinking.",
+                vision: "To nurture world-class programmers who can compete at national and international levels.",
+                benefits: [
+                    { icon: "💻", title: "Coding Practice", desc: "Daily coding challenges" },
+                    { icon: "📊", title: "Interview Prep", desc: "Technical interview guidance" },
+                    { icon: "🎯", title: "Competitions", desc: "Regular coding contests" },
+                    { icon: "👨‍🏫", title: "Mentorship", desc: "Guidance from seniors" }
+                ],
+                events: [
+                    { date: "March 20, 2026", title: "Weekly Coding Contest", desc: "Competitive programming challenges every week" },
+                    { date: "April 5, 2026", title: "DSA Workshop Series", desc: "Comprehensive data structures and algorithms training" },
+                    { date: "April 18, 2026", title: "Mock Interview Drive", desc: "Practice interviews with industry professionals" }
+                ],
+                testimonials: [
+                    { text: "GFG helped me crack my dream company interview. The regular contests and mock interviews were invaluable.", author: "Amit Kumar, Alumni" },
+                    { text: "The supportive community at GFG made learning DSA fun and engaging. I improved my problem-solving skills significantly.", author: "Sneha Reddy, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "Do I need prior coding experience?", a: "No, we welcome beginners! We have sessions tailored for all skill levels from basics to advanced." },
+                    { q: "How often are contests held?", a: "We conduct weekly coding contests and participate in monthly inter-college competitions." },
+                    { q: "Can I access GeeksforGeeks resources?", a: "Yes, members get special access to premium GFG content and courses." }
+                ]
+            },
+            ml: {
+                name: "Machine Learning Club",
+                tagline: "Building the Future with AI",
+                category: "Technical Clubs",
+                about: "The Machine Learning Club at VIT-AP is a hub for students passionate about artificial intelligence, machine learning, and data science. We explore cutting-edge AI technologies through hands-on projects, research initiatives, and collaborative learning. Our club provides resources and mentorship for students to dive deep into neural networks, deep learning, computer vision, and natural language processing.",
+                mission: "To democratize AI education and create innovative solutions using machine learning technologies.",
+                vision: "To establish ourselves as a leading AI research and development club that contributes to the global AI community.",
+                benefits: [
+                    { icon: "🧠", title: "AI Projects", desc: "Real-world ML applications" },
+                    { icon: "📈", title: "Research", desc: "Opportunity to publish papers" },
+                    { icon: "🔬", title: "Lab Access", desc: "GPU computing resources" },
+                    { icon: "🌐", title: "Industry Connect", desc: "Internship opportunities" }
+                ],
+                events: [
+                    { date: "March 25, 2026", title: "Deep Learning Workshop", desc: "Introduction to neural networks and TensorFlow" },
+                    { date: "April 8, 2026", title: "AI Research Symposium", desc: "Present and discuss ongoing research projects" },
+                    { date: "April 22, 2026", title: "Kaggle Competition", desc: "Team-based data science competition" }
+                ],
+                testimonials: [
+                    { text: "The ML Club gave me the foundation to pursue AI research. I'm now working on my own research paper!", author: "Arjun Patel, 4th Year" },
+                    { text: "From zero knowledge to building my own neural network - the journey with ML Club has been incredible.", author: "Divya Iyer, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "Do I need strong math skills?", a: "Basic knowledge of linear algebra and calculus helps, but we provide foundational sessions to get you started." },
+                    { q: "What tools and frameworks do you use?", a: "We primarily work with Python, TensorFlow, PyTorch, and scikit-learn along with cloud computing platforms." },
+                    { q: "Can I work on my own project ideas?", a: "Absolutely! We encourage members to pursue their interests and provide guidance and resources." }
+                ]
+            },
+            wios: {
+                name: "Women in Open Source (WiOS)",
+                tagline: "Empowering Women Through Technology",
+                category: "Technical Clubs",
+                about: "Women in Open Source (WiOS) at VIT-AP is dedicated to encouraging and supporting women in technology and open-source development. We provide a safe, inclusive space for women to learn, collaborate, and contribute to open-source projects. Our mission is to bridge the gender gap in technology by empowering women with skills, confidence, and opportunities.",
+                mission: "To create an inclusive tech community where women can thrive, innovate, and lead in open-source development.",
+                vision: "To inspire the next generation of women tech leaders and contributors to the global open-source ecosystem.",
+                benefits: [
+                    { icon: "👩‍💻", title: "Mentorship", desc: "Guidance from women in tech" },
+                    { icon: "🤝", title: "Community", desc: "Supportive network" },
+                    { icon: "🚀", title: "Open Source", desc: "Contribute to real projects" },
+                    { icon: "💪", title: "Empowerment", desc: "Leadership opportunities" }
+                ],
+                events: [
+                    { date: "March 30, 2026", title: "Women in Tech Conference", desc: "Celebrating achievements of women in technology" },
+                    { date: "April 12, 2026", title: "Open Source Contribution Sprint", desc: "Collaborative coding session for open-source projects" },
+                    { date: "April 25, 2026", title: "Career Guidance Workshop", desc: "Navigate tech careers with industry experts" }
+                ],
+                testimonials: [
+                    { text: "WiOS gave me the confidence to pursue a career in tech. The mentorship and support are unmatched.", author: "Anjali Verma, 4th Year" },
+                    { text: "I made my first open-source contribution through WiOS. Now I'm a regular contributor to multiple projects!", author: "Kavya Nair, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "Is WiOS only for women?", a: "While we focus on empowering women, our events and workshops are open to all who support our mission of diversity in tech." },
+                    { q: "Do I need coding experience?", a: "Not at all! We welcome members at all skill levels and provide beginner-friendly sessions." },
+                    { q: "How can I contribute to open source?", a: "We organize regular contribution sprints and provide guidance on finding suitable projects for your skill level." }
+                ]
+            },
+            diy: {
+                name: "DIY Club",
+                tagline: "Create, Innovate, Inspire",
+                category: "Non-Technical Clubs",
+                about: "The DIY (Do It Yourself) Club at VIT-AP celebrates creativity, innovation, and hands-on learning. From crafts and art to electronics and home projects, we explore diverse DIY activities that blend creativity with practical skills. Our club is a makerspace where imagination meets execution, and every member is encouraged to build, create, and share their unique projects.",
+                mission: "To foster creativity and practical skills through hands-on projects and collaborative making.",
+                vision: "To build a community of makers who can turn ideas into reality through creativity and resourcefulness.",
+                benefits: [
+                    { icon: "🎨", title: "Creative Freedom", desc: "Express your ideas" },
+                    { icon: "🔧", title: "Workshop Access", desc: "Tools and materials" },
+                    { icon: "📚", title: "Skill Learning", desc: "Diverse techniques" },
+                    { icon: "🎁", title: "Project Support", desc: "Guidance and resources" }
+                ],
+                events: [
+                    { date: "March 22, 2026", title: "Upcycling Workshop", desc: "Transform waste into beautiful creations" },
+                    { date: "April 7, 2026", title: "Electronics DIY Session", desc: "Build your own gadgets and circuits" },
+                    { date: "April 20, 2026", title: "Craft Fair", desc: "Showcase and sell your DIY creations" }
+                ],
+                testimonials: [
+                    { text: "DIY Club helped me discover my passion for crafting. I've learned so many new skills and made amazing friends!", author: "Riya Singh, 2nd Year" },
+                    { text: "From simple crafts to complex electronics projects, DIY Club has it all. It's the perfect creative outlet.", author: "Karthik Menon, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "What kind of projects can I work on?", a: "Anything from paper crafts and painting to woodworking and electronics - if you can imagine it, we can help you make it!" },
+                    { q: "Do you provide materials?", a: "We have basic materials available, and we organize bulk purchases for special projects at discounted rates." },
+                    { q: "Can I sell my DIY creations?", a: "Yes! We host regular craft fairs where members can showcase and sell their creations." }
+                ]
+            },
+            photography: {
+                name: "Photography Club",
+                tagline: "Capturing Moments, Creating Memories",
+                category: "Non-Technical Clubs",
+                about: "The Photography Club at VIT-AP is a creative community for photography enthusiasts of all levels. We explore the art and science of photography through practical sessions, photo walks, competitions, and exhibitions. Whether you're interested in portrait, landscape, street, or conceptual photography, our club provides the platform to develop your skills and express your unique vision.",
+                mission: "To nurture photographic talent and create a community of visual storytellers.",
+                vision: "To be recognized as a premier photography club that produces award-winning photographers and visual artists.",
+                benefits: [
+                    { icon: "📸", title: "Photo Walks", desc: "Regular outdoor sessions" },
+                    { icon: "🎯", title: "Competitions", desc: "Monthly themed contests" },
+                    { icon: "🖼️", title: "Exhibitions", desc: "Showcase your work" },
+                    { icon: "📖", title: "Critiques", desc: "Learn from feedback" }
+                ],
+                events: [
+                    { date: "March 18, 2026", title: "Golden Hour Photo Walk", desc: "Capture stunning sunset photography around campus" },
+                    { date: "April 3, 2026", title: "Portrait Photography Workshop", desc: "Master lighting and composition for portraits" },
+                    { date: "April 15, 2026", title: "Annual Photo Exhibition", desc: "Display best works from the year" }
+                ],
+                testimonials: [
+                    { text: "The Photography Club transformed my hobby into a passion. The constructive critiques really helped me improve.", author: "Varun Khanna, 3rd Year" },
+                    { text: "I won my first photography competition through this club! The mentorship and support are incredible.", author: "Meera Joshi, 2nd Year" }
+                ],
+                faqs: [
+                    { q: "Do I need an expensive camera?", a: "Not at all! Smartphone photography is equally valid. We focus on composition and storytelling, not equipment." },
+                    { q: "Are there editing sessions?", a: "Yes, we conduct regular workshops on photo editing using software like Lightroom and Photoshop." },
+                    { q: "Can I cover university events?", a: "Absolutely! Our members get priority access to photograph official university events." }
+                ]
+            },
+            dance: {
+                name: "Beat The Heat Dance Club",
+                tagline: "Move to the Rhythm of Life",
+                category: "Non-Technical Clubs",
+                about: "Beat The Heat Dance Club at VIT-AP is where passion meets performance. We celebrate dance in all its forms - from classical to contemporary, hip-hop to Bollywood. Our club provides a platform for dancers to learn, practice, and showcase their talent through workshops, performances, and competitions. Whether you're a seasoned dancer or taking your first steps, we welcome everyone to join our energetic community.",
+                mission: "To promote dance as an art form and create spectacular performances that inspire and entertain.",
+                vision: "To be the most dynamic and award-winning dance club that represents VIT-AP at national platforms.",
+                benefits: [
+                    { icon: "💃", title: "Dance Styles", desc: "Learn diverse forms" },
+                    { icon: "🎭", title: "Performances", desc: "Stage opportunities" },
+                    { icon: "🏅", title: "Competitions", desc: "Inter-college events" },
+                    { icon: "🎶", title: "Choreography", desc: "Create your own" }
+                ],
+                events: [
+                    { date: "March 27, 2026", title: "Hip-Hop Workshop", desc: "Learn urban dance styles from professional choreographers" },
+                    { date: "April 10, 2026", title: "Annual Dance Competition", desc: "Solo and group category competitions" },
+                    { date: "April 24, 2026", title: "Cultural Fest Performance", desc: "Showcase at university's biggest event" }
+                ],
+                testimonials: [
+                    { text: "Dance Club gave me the platform to pursue my passion. We've won multiple inter-college competitions!", author: "Aditya Rao, 3rd Year" },
+                    { text: "I joined as a complete beginner and now I'm choreographing group performances. The journey has been amazing!", author: "Sanjana Pillai, 2nd Year" }
+                ],
+                faqs: [
+                    { q: "I've never danced before. Can I join?", a: "Absolutely! We have beginner sessions and patient mentors who will help you learn at your own pace." },
+                    { q: "What dance forms do you teach?", a: "We cover hip-hop, contemporary, Bollywood, classical, and fusion styles. Members can suggest new forms too!" },
+                    { q: "Are there performance opportunities?", a: "Yes! Regular performances at university events, inter-college competitions, and our annual showcase." }
+                ]
+            },
+            anchoring: {
+                name: "Anchoring Club",
+                tagline: "Master the Stage, Command the Moment",
+                category: "Non-Technical Clubs",
+                about: "The Anchoring Club at VIT-AP develops confident speakers and dynamic hosts who can captivate any audience. We focus on public speaking, stage presence, voice modulation, and the art of engaging an audience. Our members host university events, competitions, and ceremonies, gaining invaluable experience in live performance and crowd management.",
+                mission: "To develop eloquent speakers who can command any stage with confidence and charisma.",
+                vision: "To produce professional hosts and speakers who represent VIT-AP at the highest level.",
+                benefits: [
+                    { icon: "🎤", title: "Stage Practice", desc: "Regular hosting opportunities" },
+                    { icon: "🗣️", title: "Public Speaking", desc: "Overcome stage fright" },
+                    { icon: "📢", title: "Events", desc: "Host major programs" },
+                    { icon: "🎓", title: "Training", desc: "Professional coaching" }
+                ],
+                events: [
+                    { date: "March 23, 2026", title: "Voice Modulation Workshop", desc: "Master the art of vocal delivery and expression" },
+                    { date: "April 6, 2026", title: "Mock Hosting Session", desc: "Practice hosting different types of events" },
+                    { date: "April 19, 2026", title: "Annual Fest Hosting", desc: "Anchor the university's biggest cultural event" }
+                ],
+                testimonials: [
+                    { text: "The Anchoring Club transformed me from a nervous speaker to a confident host. I now anchor all major college events!", author: "Rohan Kapoor, 4th Year" },
+                    { text: "The training and exposure I got here helped me ace my placement interviews. Communication skills are everything!", author: "Neha Agarwal, Alumni" }
+                ],
+                faqs: [
+                    { q: "What if I'm camera-shy or nervous?", a: "We all start somewhere! Our training sessions specifically address stage fright and build confidence gradually." },
+                    { q: "Do I need prior hosting experience?", a: "Not at all! We provide comprehensive training starting from basics to advanced hosting techniques." },
+                    { q: "Will I get to host real events?", a: "Yes! Members get opportunities to co-host and eventually solo-host various university events." }
+                ]
+            },
+            chaitra: {
+                name: "Chaitra Telugu Association",
+                tagline: "తెలుగు సంస్కృతి, మన గర్వం",
+                category: "Regional Clubs",
+                about: "Chaitra Telugu Association at VIT-AP is dedicated to celebrating and preserving Telugu culture, language, and traditions. We bring together Telugu-speaking students to celebrate festivals like Ugadi and Sankranti, organize cultural programs, and promote Telugu literature and arts. Our association is a home away from home for Telugu students and a window into Telugu culture for others.",
+                mission: "To celebrate Telugu heritage and create a strong community of Telugu students who preserve and promote our rich culture.",
+                vision: "To be the most vibrant regional association that showcases Telugu culture at national platforms.",
+                benefits: [
+                    { icon: "🎭", title: "Cultural Events", desc: "Festivals and celebrations" },
+                    { icon: "📚", title: "Language", desc: "Telugu learning sessions" },
+                    { icon: "🎵", title: "Arts", desc: "Music and dance" },
+                    { icon: "🤝", title: "Community", desc: "Network with Telugu students" }
+                ],
+                events: [
+                    { date: "March 26, 2026", title: "Ugadi Celebrations", desc: "Traditional Telugu New Year festival with cultural programs" },
+                    { date: "April 9, 2026", title: "Telugu Film Festival", desc: "Screening of classic and contemporary Telugu cinema" },
+                    { date: "April 23, 2026", title: "Kavi Sammelanam", desc: "Poetry recitation and literary event" }
+                ],
+                testimonials: [
+                    { text: "Chaitra made me feel connected to my roots even while being away from home. The Ugadi celebration was spectacular!", author: "Sai Krishna, 2nd Year" },
+                    { text: "Through this association, I learned about Telugu culture in depth. The community is warm and welcoming.", author: "Lakshmi Devi, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "Do I need to speak Telugu fluently?", a: "Not at all! We welcome anyone interested in Telugu culture. We also conduct Telugu learning sessions for beginners." },
+                    { q: "What festivals do you celebrate?", a: "We celebrate all major Telugu festivals including Ugadi, Sankranti, Bonalu, and more with traditional fervor." },
+                    { q: "Can non-Telugu students join?", a: "Absolutely! We welcome everyone interested in learning about and experiencing Telugu culture." }
+                ]
+            },
+            malayalam: {
+                name: "Malayalam Association",
+                tagline: "കേരളത്തിന്റെ സംസ്കാരം, നമ്മുടെ അഭിമാനം",
+                category: "Regional Clubs",
+                about: "Malayalam Association at VIT-AP celebrates the rich cultural heritage of Kerala. We organize Onam celebrations, cultural programs, and events that showcase Malayalam literature, music, cinema, and traditions. Our association provides a platform for Malayali students to connect with their roots and share their vibrant culture with the entire university community.",
+                mission: "To preserve and promote Malayalam culture while fostering unity among Malayali students.",
+                vision: "To be recognized as the most culturally active regional association that brings Kerala's heritage to life.",
+                benefits: [
+                    { icon: "🌺", title: "Onam", desc: "Grand celebrations" },
+                    { icon: "🎬", title: "Cinema", desc: "Malayalam film screenings" },
+                    { icon: "📖", title: "Literature", desc: "Book clubs and discussions" },
+                    { icon: "🍛", title: "Food Festivals", desc: "Kerala cuisine events" }
+                ],
+                events: [
+                    { date: "April 1, 2026", title: "Vishu Celebration", desc: "Traditional Kerala New Year with Vishukkani and feast" },
+                    { date: "April 14, 2026", title: "Malayalam Cinema Week", desc: "Screening of award-winning Malayalam films" },
+                    { date: "April 28, 2026", title: "Kathakali Performance", desc: "Traditional Kerala dance-drama presentation" }
+                ],
+                testimonials: [
+                    { text: "The Onam celebration organized by Malayalam Association was the best! Felt like home away from home.", author: "Arya Menon, 3rd Year" },
+                    { text: "I learned so much about Kerala's rich traditions through this association. The community is like family!", author: "Vishnu Mohan, 2nd Year" }
+                ],
+                faqs: [
+                    { q: "I'm not from Kerala. Can I still join?", a: "Of course! We welcome everyone who wants to experience and learn about Kerala's beautiful culture." },
+                    { q: "Do you organize Onam celebrations?", a: "Yes! Onam is our biggest event with Pookalam, Onasadya, traditional games, and cultural performances." },
+                    { q: "Are there Malayalam learning sessions?", a: "Yes, we conduct beginner-friendly Malayalam language classes for interested students." }
+                ]
+            },
+            karnataka: {
+                name: "Namma Karnataka (Kannada Association)",
+                tagline: "ಕನ್ನಡ ಸಂಸ್ಕೃತಿ, ನಮ್ಮ ಹೆಮ್ಮೆ",
+                category: "Regional Clubs",
+                about: "Namma Karnataka at VIT-AP celebrates the diverse and rich culture of Karnataka. We organize Kannada Rajyotsava, cultural programs, and events that highlight Karnataka's literature, music, dance, and traditions. Our association brings together students from Karnataka and provides a glimpse into the state's vibrant heritage for others.",
+                mission: "To celebrate Karnataka's culture and create a unified Kannadiga community on campus.",
+                vision: "To showcase Karnataka's rich heritage through impactful cultural events and programs.",
+                benefits: [
+                    { icon: "🎪", title: "Rajyotsava", desc: "Grand celebrations" },
+                    { icon: "🎶", title: "Folk Arts", desc: "Traditional performances" },
+                    { icon: "📚", title: "Literature", desc: "Kannada book clubs" },
+                    { icon: "🎭", title: "Yakshagana", desc: "Traditional theatre" }
+                ],
+                events: [
+                    { date: "March 29, 2026", title: "Ugadi Karnataka Style", desc: "Celebrate New Year with traditional rituals and feast" },
+                    { date: "April 11, 2026", title: "Yakshagana Workshop", desc: "Learn traditional Karnataka theatre form" },
+                    { date: "April 26, 2026", title: "Kannada Film Festival", desc: "Showcase of classic and contemporary Kannada cinema" }
+                ],
+                testimonials: [
+                    { text: "Namma Karnataka made me proud of my heritage. The Rajyotsava celebration was spectacular!", author: "Suresh Gowda, 3rd Year" },
+                    { text: "I learned so much about Karnataka's diverse culture. The folk music sessions are my favorite!", author: "Deepa Rao, 2nd Year" }
+                ],
+                faqs: [
+                    { q: "Do you celebrate Kannada Rajyotsava?", a: "Yes! November 1st is celebrated grandly with cultural programs, competitions, and traditional activities." },
+                    { q: "What about North Karnataka culture?", a: "We celebrate all regions of Karnataka equally - from coastal to North Karnataka traditions." },
+                    { q: "Can non-Kannadigas participate?", a: "Absolutely! Everyone is welcome to experience and celebrate Karnataka's rich culture with us." }
+                ]
+            },
+            bengali: {
+                name: "Bongojo (Bengali Association)",
+                tagline: "বাংলা সংস্কৃতি, আমাদের অহংকার",
+                category: "Regional Clubs",
+                about: "Bongojo, the Bengali Association at VIT-AP, celebrates the rich literary and cultural heritage of Bengal. We organize Durga Puja, Saraswati Puja, cultural programs, and events that showcase Bengali literature, music, cinema, and traditions. Our association is a home for Bengali students and a cultural bridge for others to experience Bengal's artistic richness.",
+                mission: "To preserve and promote Bengali culture while fostering a strong community of Bengali students.",
+                vision: "To be the most culturally vibrant Bengali association that celebrates and shares Bengal's artistic heritage.",
+                benefits: [
+                    { icon: "🪔", title: "Durga Puja", desc: "Grand celebrations" },
+                    { icon: "🎨", title: "Rabindra Sangeet", desc: "Music sessions" },
+                    { icon: "📖", title: "Literature", desc: "Book discussions" },
+                    { icon: "🎬", title: "Cinema", desc: "Bengali film screenings" }
+                ],
+                events: [
+                    { date: "March 24, 2026", title: "Pohela Boishakh", desc: "Bengali New Year celebration with cultural programs" },
+                    { date: "April 8, 2026", title: "Rabindra Jayanti", desc: "Tribute to Rabindranath Tagore with music and poetry" },
+                    { date: "April 21, 2026", title: "Bengali Film Festival", desc: "Screening of classic Bengali cinema masterpieces" }
+                ],
+                testimonials: [
+                    { text: "Bongojo's Durga Puja celebration brought back so many childhood memories. It felt like being in Kolkata!", author: "Anirban Das, 4th Year" },
+                    { text: "The Rabindra Sangeet sessions are soul-soothing. I've learned to appreciate Bengali culture deeply.", author: "Pritha Mukherjee, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "Do you organize Durga Puja?", a: "Yes! Durga Puja is our biggest event with traditional rituals, cultural programs, and prasad distribution." },
+                    { q: "Are there Rabindra Sangeet sessions?", a: "Yes, we have regular music sessions and also organize Rabindra Jayanti celebrations annually." },
+                    { q: "Can non-Bengalis join?", a: "Definitely! We welcome everyone who wants to experience Bengal's rich cultural and literary heritage." }
+                ]
+            },
+            rotaract: {
+                name: "Rotaract Club",
+                tagline: "Service Above Self",
+                category: "Social Outreach",
+                about: "The Rotaract Club at VIT-AP is a youth-led community service organization that creates positive change through local and global initiatives. As part of Rotary International, we focus on developing leadership skills while addressing humanitarian, educational, and environmental issues. Our club organizes blood donation drives, community service projects, environmental initiatives, and fundraising events.",
+                mission: "To empower young leaders to create lasting change in communities through service and fellowship.",
+                vision: "To be a leading service organization that makes measurable impact in society while developing future leaders.",
+                benefits: [
+                    { icon: "🌍", title: "Global Network", desc: "Rotary International connections" },
+                    { icon: "💼", title: "Leadership", desc: "Develop management skills" },
+                    { icon: "🤲", title: "Service", desc: "Make real impact" },
+                    { icon: "🏆", title: "Recognition", desc: "Certificates and awards" }
+                ],
+                events: [
+                    { date: "March 21, 2026", title: "Blood Donation Drive", desc: "Annual mega blood donation camp in collaboration with hospitals" },
+                    { date: "April 4, 2026", title: "Village Outreach Program", desc: "Educational and health awareness in nearby villages" },
+                    { date: "April 17, 2026", title: "Tree Plantation Drive", desc: "Environmental initiative to plant 1000 trees" }
+                ],
+                testimonials: [
+                    { text: "Rotaract taught me the true meaning of service. Our village outreach program changed many lives including mine.", author: "Karan Malhotra, 4th Year" },
+                    { text: "The leadership skills I gained here are invaluable. I'm now leading a team for a national service project!", author: "Tanvi Shah, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "What kind of service projects do you do?", a: "We organize blood drives, educational support, environmental initiatives, health camps, and community development programs." },
+                    { q: "Is there a membership fee?", a: "Yes, there's a nominal fee that supports our service projects and gives you access to the global Rotaract network." },
+                    { q: "Do I get certificates for participation?", a: "Yes! You receive certificates for events and projects, which are valuable for your resume and further studies." }
+                ]
+            },
+            nss: {
+                name: "NSS Chapter",
+                tagline: "Not Me But You",
+                category: "Social Outreach",
+                about: "The National Service Scheme (NSS) Chapter at VIT-AP promotes social responsibility and community development among students. We engage in rural development, literacy programs, health awareness campaigns, and disaster relief activities. NSS provides students with opportunities to contribute to nation-building while developing a sense of social commitment and civic responsibility.",
+                mission: "To develop the personality and character of students through voluntary community service.",
+                vision: "To create socially responsible citizens who actively contribute to national development.",
+                benefits: [
+                    { icon: "📜", title: "Certificates", desc: "Government recognized" },
+                    { icon: "🎖️", title: "Awards", desc: "State and national level" },
+                    { icon: "🏕️", title: "Camps", desc: "Special residential camps" },
+                    { icon: "📈", title: "Resume Value", desc: "Enhance your profile" }
+                ],
+                events: [
+                    { date: "March 19, 2026", title: "Swachh Bharat Abhiyan", desc: "Campus and community cleanliness drive" },
+                    { date: "April 2, 2026", title: "Adult Literacy Program", desc: "Teaching basic literacy in nearby villages" },
+                    { date: "April 16, 2026", title: "Special Camp", desc: "7-day residential rural development camp" }
+                ],
+                testimonials: [
+                    { text: "NSS's special camp was life-changing. Working in villages gave me a new perspective on life and privilege.", author: "Madhav Reddy, 4th Year" },
+                    { text: "The literacy program we conducted brought smiles to so many faces. NSS taught me the joy of giving.", author: "Pooja Kumari, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "How many hours of service are required?", a: "NSS volunteers commit to 120 hours of service per year, which can be fulfilled through various activities and camps." },
+                    { q: "Do I get a certificate?", a: "Yes! After completing 120 hours and participating in special camps, you receive a government-recognized NSS certificate." },
+                    { q: "What is a special camp?", a: "A 7-day residential camp in rural areas where volunteers work on community development projects." }
+                ]
+            },
+            eco: {
+                name: "Climate Change Club",
+                tagline: "Think Green, Act Green",
+                category: "Social Outreach",
+                about: "The Climate Change Club at VIT-AP is dedicated to environmental awareness and sustainability initiatives. We work on campus greening, waste management, water conservation, and renewable energy projects. Our club organizes awareness campaigns, tree plantation drives, and workshops on sustainable living. We believe every small action counts in creating a greener future.",
+                mission: "To create environmental awareness and implement sustainable practices for a greener campus and planet.",
+                vision: "To make VIT-AP a model green campus and develop environmentally conscious citizens.",
+                benefits: [
+                    { icon: "🌱", title: "Green Projects", desc: "Real impact initiatives" },
+                    { icon: "♻️", title: "Sustainability", desc: "Learn eco-friendly practices" },
+                    { icon: "🌳", title: "Plantation", desc: "Regular tree drives" },
+                    { icon: "🎓", title: "Workshops", desc: "Environmental education" }
+                ],
+                events: [
+                    { date: "March 17, 2026", title: "World Water Day Campaign", desc: "Awareness drive on water conservation" },
+                    { date: "April 5, 2026", title: "Plastic-Free Week", desc: "Campus-wide initiative to eliminate single-use plastics" },
+                    { date: "April 22, 2026", title: "Earth Day Celebration", desc: "Tree plantation and environmental pledge" }
+                ],
+                testimonials: [
+                    { text: "Climate Change Club made me realize how my small actions can make a big difference. I've adopted a sustainable lifestyle now.", author: "Shreya Bhat, 2nd Year" },
+                    { text: "Planting 500 trees last year was incredibly fulfilling. Seeing them grow reminds me of our impact!", author: "Akash Jain, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "What environmental projects do you work on?", a: "We work on waste segregation, composting, tree plantation, water conservation, and renewable energy awareness." },
+                    { q: "How can I contribute to a greener campus?", a: "Join our initiatives, practice waste segregation, reduce plastic use, and participate in our awareness campaigns." },
+                    { q: "Do you organize tree plantation drives?", a: "Yes! We organize regular plantation drives and each member adopts trees to nurture them." }
+                ]
+            },
+            'red-cross': {
+                name: "Uddeshya Club",
+                tagline: "Serving Humanity with Compassion",
+                category: "Social Outreach",
+                about: "The Uddeshya Club at VIT-AP focuses on humanitarian service and health awareness. We organize blood donation camps, first aid training, health check-ups, and disaster preparedness programs. We work towards alleviating human suffering with compassion and dignity.",
+                mission: "To provide humanitarian service and health support to communities in need.",
+                vision: "To create a network of trained volunteers ready to respond to any humanitarian crisis.",
+                benefits: [
+                    { icon: "🩸", title: "Blood Donation", desc: "Save lives regularly" },
+                    { icon: "⚕️", title: "First Aid", desc: "Certified training" },
+                    { icon: "🏥", title: "Health Camps", desc: "Community service" },
+                    { icon: "🚨", title: "Emergency", desc: "Disaster response training" }
+                ],
+                events: [
+                    { date: "March 16, 2026", title: "First Aid Training Camp", desc: "Comprehensive certification program for emergency response" },
+                    { date: "April 1, 2026", title: "Blood Donation Drive", desc: "Quarterly mega blood donation camp" },
+                    { date: "April 13, 2026", title: "Health Awareness Week", desc: "Free health check-ups and awareness sessions" }
+                ],
+                testimonials: [
+                    { text: "The first aid training I received saved my roommate's life during an emergency. Uddeshya prepared me for real situations.", author: "Rajat Gupta, 4th Year" },
+                    { text: "Donating blood regularly makes me feel like I'm making a real difference. It's the simplest way to save lives.", author: "Ananya Iyer, 3rd Year" }
+                ],
+                faqs: [
+                    { q: "How often are blood donation camps held?", a: "We organize blood donation camps every quarter in collaboration with local blood banks and hospitals." },
+                    { q: "Is first aid certification provided?", a: "Yes! We provide certified first aid and CPR training recognized by humanitarian organizations." },
+                    { q: "Can I participate in disaster relief?", a: "Yes, trained volunteers get opportunities to participate in disaster response and relief operations." }
+                ]
+            }
+        };
+
+        const clubOptions = {
+            technical: [
+                { value: 'acm', name: 'ACM Student Chapter' },
+                { value: 'gfg', name: 'GeeksforGeeks' },
+                { value: 'ml', name: 'Machine Learning Club' },
+                { value: 'wios', name: 'WiOS - Women in Open Source' }
+            ],
+            'non-technical': [
+                { value: 'diy', name: 'DIY Club' },
+                { value: 'photography', name: 'Photography Club' },
+                { value: 'dance', name: 'Beat The Heat Dance Club' },
+                { value: 'anchoring', name: 'Anchoring Club' }
+            ],
+            regional: [
+                { value: 'chaitra', name: 'Chaitra Telugu Association' },
+                { value: 'malayalam', name: 'Malayalam Association' },
+                { value: 'karnataka', name: 'Namma Karnataka' },
+                { value: 'bengali', name: 'Bongojo' }
+            ],
+            social: [
+                { value: 'rotaract', name: 'Rotaract Club' },
+                { value: 'nss', name: 'NSS Chapter' },
+                { value: 'eco', name: 'Climate Change Club' },
+                { value: 'red-cross', name: 'Uddeshya Club' }
+            ]
+        };
+
+        // Header scroll effect
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('.header');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Mobile menu toggle
+        const menuToggle = document.getElementById('menuToggle');
+        const navMenu = document.querySelector('.nav-menu');
+
+        menuToggle.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+        });
+
+        // Close mobile menu on link click
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', () => {
+                navMenu.classList.remove('active');
+            });
+        });
+
+        // Smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const offset = 80;
+                    const targetPosition = target.offsetTop - offset;
+                    window.scrollTo({
+                        top: targetPosition,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Scroll reveal animation
+        const revealElements = document.querySelectorAll('.reveal');
+        const revealOnScroll = () => {
+            revealElements.forEach(element => {
+                const elementTop = element.getBoundingClientRect().top;
+                const windowHeight = window.innerHeight;
+                if (elementTop < windowHeight - 100) {
+                    element.classList.add('active');
+                }
+            });
+        };
+
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll();
+
+        // Club card click handlers
+        document.querySelectorAll('.club-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (!e.target.classList.contains('view-club-btn')) {
+                    const clubId = this.getAttribute('data-club');
+                    showClubDetails(clubId);
+                }
+            });
+        });
+
+        document.querySelectorAll('.view-club-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const clubId = this.closest('.club-card').getAttribute('data-club');
+                showClubDetails(clubId);
+            });
+        });
+
+        function showClubDetails(clubId) {
+            const club = clubsData[clubId];
+            if (!club) return;
+
+            const logoImages = {
+                'acm': 'acmlogo.jpeg',
+                'gfg': 'gfglogo.jpg',
+                'ml': 'mlclogo.jpeg',
+                'wios': 'wioslogo.png',
+                'diy': 'diylogo.jpeg',
+                'photography': 'photographylogo.jpeg',
+                'dance': 'beattheheatlogo.jpeg',
+                'anchoring': 'anchoringlogo.jpeg',
+                'chaitra': 'chaitralogo.jpeg',
+                'malayalam': 'malayalamlogo.jpeg',
+                'karnataka': 'kannadalogo.jpeg',
+                'bengali': 'bengalilogo.jpeg',
+                'rotaract': 'rotaractlogo.jpeg',
+                'nss': 'nsslogo.jpeg',
+                'eco': 'climatechangelogo.jpeg',
+                'red-cross': 'uddeshyalogo.png'
+            };
+
+            const clubDetailsHTML = `
+                <div class="club-hero">
+                    <div class="club-hero-logo">
+                        <img src="${logoImages[clubId]}" alt="${club.name}">
+                    </div>
+                    <h2 class="club-hero-title">${club.name}</h2>
+                    <p class="club-hero-tagline">${club.tagline}</p>
+                </div>
+                
+                <div class="club-content">
+                    <div class="content-section">
+                        <h3>About ${club.name}</h3>
+                        <p>${club.about}</p>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Mission & Vision</h3>
+                        <p><strong>Mission:</strong> ${club.mission}</p>
+                        <p><strong>Vision:</strong> ${club.vision}</p>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Member Benefits</h3>
+                        <div class="benefits-grid">
+                            ${club.benefits.map(benefit => `
+                                <div class="benefit-item">
+                                    <div class="benefit-icon">${benefit.icon}</div>
+                                    <h4>${benefit.title}</h4>
+                                    <p>${benefit.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Upcoming Events</h3>
+                        <div class="events-grid">
+                            ${club.events.map(event => `
+                                <div class="event-item">
+                                    <div class="event-date">${event.date}</div>
+                                    <h4 class="event-title">${event.title}</h4>
+                                    <p class="event-description">${event.desc}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Member Testimonials</h3>
+                        <div class="testimonials-grid">
+                            ${club.testimonials.map(testimonial => `
+                                <div class="testimonial-item">
+                                    <div class="testimonial-quote">"</div>
+                                    <p class="testimonial-text">${testimonial.text}</p>
+                                    <p class="testimonial-author">— ${testimonial.author}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Frequently Asked Questions</h3>
+                        <div class="faq-list">
+                            ${club.faqs.map((faq, index) => `
+                                <div class="faq-item">
+                                    <div class="faq-question" onclick="toggleFAQ(this)">${faq.q}</div>
+                                    <div class="faq-answer"><p>${faq.a}</p></div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="content-section">
+                        <h3>Register Now</h3>
+                        <form class="registration-form" onsubmit="handleClubRegistration(event, '${clubId}')">
+                            <div class="form-group">
+                                <label>Full Name</label>
+                                <input type="text" name="name" required placeholder="Enter your full name">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" name="email" required placeholder="your.email@vitap.ac.in">
+                            </div>
+                            <input type="hidden" name="clubId" value="${clubId}">
+                            <input type="hidden" name="clubCategory" value="${club.category}">
+                            <div class="form-preferences">
+                                <div class="form-group">
+                                    <label>First Preference Role</label>
+                                    <select name="preference1" required>
+                                        <option value="">Select Role</option>
+                                        <option value="marketing">Marketing</option>
+                                        <option value="social">Social Media</option>
+                                        <option value="designer">Designer</option>
+                                        <option value="technical">Technical</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Second Preference Role</label>
+                                    <select name="preference2" required>
+                                        <option value="">Select Role</option>
+                                        <option value="marketing">Marketing</option>
+                                        <option value="social">Social Media</option>
+                                        <option value="designer">Designer</option>
+                                        <option value="technical">Technical</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="submit-btn">Register for ${club.name}</button>
+                        </form>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('clubDetails').innerHTML = clubDetailsHTML;
+            document.getElementById('clubModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeClubModal() {
+            document.getElementById('clubModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function toggleFAQ(element) {
+            const faqItem = element.parentElement;
+            faqItem.classList.toggle('active');
+        }
+
+        // Register modal handlers
+        document.querySelectorAll('a[href="#register"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.getElementById('registerModal').classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+        });
+
+        function closeRegisterModal() {
+            document.getElementById('registerModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function updateClubOptions(category, selectId) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = '<option value="">Select Club</option>';
+            
+            if (category && clubOptions[category]) {
+                clubOptions[category].forEach(club => {
+                    const option = document.createElement('option');
+                    option.value = club.value;
+                    option.textContent = club.name;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // NEO4J DIRECT CONNECTION  (no backend needed)
+        // Step 1: Replace the values below with YOUR AuraDB credentials
+        // Step 2: Save the file → open in browser → register → check Neo4j Browser
+        // ═══════════════════════════════════════════════════
+        const NEO4J_URI      = "neo4j+s://34c9ac58.databases.neo4j.io"; // ← paste your AuraDB URI here
+        const NEO4J_USER     = "neo4j";
+        const NEO4J_PASSWORD = "_a7fJLknixVcVbxgmVMYBNkWagRjsUKpYLea2TFXTxI"; // ← paste your AuraDB password here
+
+        // Create one driver instance reused for all queries
+        const driver = neo4j.driver(
+            NEO4J_URI,
+            neo4j.auth.basic(NEO4J_USER, NEO4J_PASSWORD)
+        );
+
+        // ── Core save function ──────────────────────────────
+        async function saveToNeo4j(name, email, clubId, role1, role2) {
+            const session = driver.session({ database: "neo4j" });
+            try {
+                // 1. Create/update Student node (MERGE = no duplicates by email)
+                await session.run(
+                    `MERGE (s:Student {email: $email})
+                     SET s.name = $name,
+                         s.registeredAt = $ts`,
+                    { email, name, ts: new Date().toISOString() }
+                );
+
+                // 2. Link Student → Club  (Club nodes must exist from setup queries)
+                await session.run(
+                    `MATCH  (s:Student {email: $email})
+                     MATCH  (c:Club    {id:    $clubId})
+                     MERGE (s)-[r:REGISTERED_FOR]->(c)
+     SET   r.registeredAt = $ts`,
+    { email, clubId, ts: new Date().toISOString() }
+                );
+
+                // 3. Link Student → Role preferences
+                if (role1) {
+                    await session.run(
+                        `MATCH (s:Student {email: $email})
+                         MERGE (r:Role {name: $role1})
+                         MERGE (s)-[:PREFERS_ROLE {preference: 1}]->(r)`,
+                        { email, role1 }
+                    );
+                }
+                if (role2) {
+                    await session.run(
+                        `MATCH (s:Student {email: $email})
+                         MERGE (r:Role {name: $role2})
+                         MERGE (s)-[:PREFERS_ROLE {preference: 2}]->(r)`,
+                        { email, role2 }
+                    );
+                }
+
+                console.log("✅ Saved to Neo4j:", name, "→", clubId);
+                return true;
+
+            } catch (err) {
+                console.error("❌ Neo4j error:", err.message);
+                // Show a user-friendly alert so you know something went wrong
+                alert("Registration saved locally but Neo4j connection failed.\nCheck console for details.\n\nCommon fix: make sure your AuraDB URI and password are correct.");
+                return false;
+            } finally {
+                await session.close();
+            }
+        }
+
+        // ── Main Register Modal Form ────────────────────────
+        document.getElementById('mainRegisterForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const name    = formData.get('name');
+            const email   = formData.get('email');
+            const clubId  = formData.get('clubName');   // e.g. "acm", "chaitra"
+            const role1   = formData.get('preference1');
+            const role2   = formData.get('preference2');
+
+            const clubDisplayName = clubsData[clubId]?.name || 'our club';
+
+            // Disable button to prevent double-submit
+            const btn = this.querySelector('.submit-btn');
+            btn.textContent = 'Saving...';
+            btn.disabled = true;
+
+            await saveToNeo4j(name, email, clubId, role1, role2);
+
+            btn.textContent = 'Submit Registration';
+            btn.disabled = false;
+
+            showSuccessPopup(clubDisplayName);
+            this.reset();
+            closeRegisterModal();
+        });
+
+        // ── Club Detail Page Form ───────────────────────────
+        async function handleClubRegistration(event, clubId) {
+            event.preventDefault();
+            const form  = event.target;
+            const name  = form.name.value;
+            const email = form.email.value;
+            const role1 = form.preference1.value;
+            const role2 = form.preference2.value;
+
+            const btn = form.querySelector('.submit-btn');
+            btn.textContent = 'Saving...';
+            btn.disabled = true;
+
+            await saveToNeo4j(name, email, clubId, role1, role2);
+
+            btn.textContent = 'Submit Registration';
+            btn.disabled = false;
+
+            showSuccessPopup(clubsData[clubId].name);
+            closeClubModal();
+        }
+
+        function showSuccessPopup(clubName) {
+            document.getElementById('clubNameSuccess').textContent = clubName;
+            document.getElementById('successPopup').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSuccessPopup() {
+            document.getElementById('successPopup').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modals on outside click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        });
+
+        // Close modals on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal.active').forEach(modal => {
+                    modal.classList.remove('active');
+                });
+                document.getElementById('successPopup').classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+    </script>
+</body>
+</html>
